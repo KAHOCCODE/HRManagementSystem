@@ -1,5 +1,8 @@
 # Human Resources Management System
 
+**[Open the interactive portfolio demo](https://kahoccode.github.io/HRManagementSystem/)** · GitHub Pages edition with sample data stored in your browser. The ASP.NET Core MVC and SQL Server application is available below.
+
+
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)](https://dotnet.microsoft.com/)
 [![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-512BD4)](https://learn.microsoft.com/aspnet/core/mvc/)
 [![Entity Framework Core](https://img.shields.io/badge/Entity%20Framework-Core-512BD4)](https://learn.microsoft.com/ef/core/)

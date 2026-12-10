@@ -1,0 +1,64 @@
+name: Publish HR for Somee
+
+on:
+  push:
+    branches: [publish-somee]
+    paths:
+      - .github/workflows/publish-somee.yml
+      - HRManagementSystem/**
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish the original ASP.NET Core application for IIS 32-bit
+        shell: bash
+        run: |
+          dotnet publish HRManagementSystem/HRManagementSystem.csproj \
+            --configuration Release --runtime win-x86 --self-contained false \
+            -p:UseAppHost=false --output "$RUNNER_TEMP/hr-somee"
+      - name: Check and sanitize the deployment folder
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/hr-somee"
+          test -f web.config
+          test -f HRManagementSystem.dll
+          test -d wwwroot
+          jq '.ConnectionStrings.Db_HR = "" | .EmailSettings.SenderEmail = "" | .EmailSettings.SenderPassword = ""' \
+            appsettings.json > appsettings.clean.json
+          mv appsettings.clean.json appsettings.json
+          rm -f appsettings.Development.json
+          test "$(du -sb . | cut -f1)" -le 150000000
+      - name: Upload the Somee website package
+        uses: actions/upload-artifact@v4
+        with:
+          name: HRManagementSystem-Somee-win-x86
+          path: ${{ runner.temp }}/hr-somee/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Export the current SQL Server schema
+        shell: bash
+        env:
+          ConnectionStrings__Db_HR: 'Server=localhost;Database=hrdemo;Integrated Security=true;TrustServerCertificate=true'
+        run: |
+          dotnet tool install dotnet-ef --version 9.0.3 --tool-path "$RUNNER_TEMP/ef-tools"
+          "$RUNNER_TEMP/ef-tools/dotnet-ef" dbcontext script \
+            --project HRManagementSystem/HRManagementSystem.csproj \
+            --context HrDbContext --configuration Release --output "$RUNNER_TEMP/hr-schema.sql"
+      - name: Upload the database schema separately
+        uses: actions/upload-artifact@v4
+        with:
+          name: HRManagementSystem-SQL-Schema
+          path: ${{ runner.temp }}/hr-schema.sql
+          if-no-files-found: error
+          retention-days: 7
